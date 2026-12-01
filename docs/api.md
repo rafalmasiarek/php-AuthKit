@@ -41,7 +41,9 @@
 
 *final class* — `AuthKit\Auth` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Auth.php#L36)
 
-Core authentication facade. Handles registration, login (credential verification + extension pipeline), session lifecycle, and optional multi-step challenge flows (MFA, email activation, etc.).
+Core authentication facade.
+
+Handles registration, login (credential verification + extension pipeline), session lifecycle, and optional multi-step challenge flows (MFA, email activation, etc.).
 
 **Depends on:** [`UserStorageInterface`](#userstorageinterface), [`HookInterface`](#hookinterface), [`MessageProviderInterface`](#messageproviderinterface), [`PasswordHasherInterface`](#passwordhasherinterface), [`CredentialProviderInterface`](#credentialproviderinterface), [`ChallengeStorageInterface`](#challengestorageinterface), [`TokenTransportInterface`](#tokentransportinterface), [`ClockInterface`](#clockinterface)
 
@@ -117,7 +119,9 @@ public function __construct(UserStorageInterface $storage, ?HookInterface $hook,
 public function addLoginExtension(LoginExtensionInterface $extension): void
 ```
 
-Register a login extension to be evaluated after credentials pass. Extensions are evaluated in registration order. The first deny or challenge decision terminates the pipeline.
+Register a login extension to be evaluated after credentials pass.
+
+Extensions are evaluated in registration order. The first deny or challenge decision terminates the pipeline.
 
 | Param | Type | Description |
 |---|---|---|
@@ -136,7 +140,17 @@ Register a login extension to be evaluated after credentials pass. Extensions ar
 public function createSchema(SchemaProviderInterface $additionalProviders): void
 ```
 
-Bootstrap the database schema for the configured storage backend. Delegates to the storage layer if it implements SchemaMigrationInterface. Schema providers are collected from two sources: 1. Registered login extensions that implement SchemaProviderInterface (e.g. SuspendedUserExtension, ActiveUserExtension). 2. Any additional providers passed explicitly — use this for components that are not login extensions but own database tables (e.g. Mailer). Does nothing when the active storage does not support schema migration (e.g. an in-memory test stub). Typical bootstrap sequence: $auth = new Auth(new PdoUserStorage($pdo, new UuidUserIdPolicy()), ...); $auth->addLoginExtension(new SuspendedUserExtension()); $auth->addLoginExtension(new ActiveUserExtension()); $auth->createSchema($mailer); // extensions + Mailer mail_tracking table
+Bootstrap the database schema for the configured storage backend.
+
+Delegates to the storage layer if it implements SchemaMigrationInterface. Schema providers are collected from two sources:
+
+1. Registered login extensions that implement SchemaProviderInterface (e.g. SuspendedUserExtension, ActiveUserExtension). 2. Any additional providers passed explicitly — use this for components that are not login extensions but own database tables (e.g. Mailer).
+
+Does nothing when the active storage does not support schema migration (e.g. an in-memory test stub).
+
+Typical bootstrap sequence:
+
+$auth = new Auth(new PdoUserStorage($pdo, new UuidUserIdPolicy()), ...); $auth->addLoginExtension(new SuspendedUserExtension()); $auth->addLoginExtension(new ActiveUserExtension()); $auth->createSchema($mailer); // extensions + Mailer mail_tracking table
 
 | Param | Type | Description |
 |---|---|---|
@@ -202,7 +216,9 @@ Register a new user.
 public function login(string $email, string $password): Login
 ```
 
-Verify credentials and run the login extension pipeline. Returns a Login in one of three states: - success        : session created, token available. - failure        : credentials invalid or an extension denied. - challengeRequired : credentials valid but an extension requires an extra step.
+Verify credentials and run the login extension pipeline.
+
+Returns a Login in one of three states: - success        : session created, token available. - failure        : credentials invalid or an extension denied. - challengeRequired : credentials valid but an extension requires an extra step.
 
 | Param | Type | Description |
 |---|---|---|
@@ -532,7 +548,9 @@ Call a hook method if the hook is configured and the method exists.
 private function callHookResult(string $method, mixed $args): mixed
 ```
 
-Call a hook method that returns a pass/fail result. Returns true when no hook is configured (meaning: proceed).
+Call a hook method that returns a pass/fail result.
+
+Returns true when no hook is configured (meaning: proceed).
 
 | Param | Type | Description |
 |---|---|---|
@@ -547,7 +565,9 @@ Call a hook method that returns a pass/fail result. Returns true when no hook is
 
 *final class* — `AuthKit\Challenge\ChallengeRecord` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Challenge/ChallengeRecord.php#L18)
 
-Immutable value object representing a persisted challenge step. Created when a LoginExtensionInterface returns LoginDecision::challenge(). The raw token travels exclusively on the client side; only its sha256 hash is stored in the database.
+Immutable value object representing a persisted challenge step.
+
+Created when a LoginExtensionInterface returns LoginDecision::challenge(). The raw token travels exclusively on the client side; only its sha256 hash is stored in the database.
 
 **Depends on:** `DateTime`
 
@@ -633,7 +653,9 @@ public function isCompleted(): bool
 
 *interface* — `AuthKit\Challenge\ChallengeStorageInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Challenge/ChallengeStorageInterface.php#L15)
 
-Persists and retrieves challenge records for multi-step login flows. Only the sha256 hash of the raw token is stored — the raw token travels exclusively on the client side (e.g. $_SESSION['authkit_challenge']).
+Persists and retrieves challenge records for multi-step login flows.
+
+Only the sha256 hash of the raw token is stored — the raw token travels exclusively on the client side (e.g. $_SESSION['authkit_challenge']).
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -696,7 +718,9 @@ Find a non-completed challenge by its raw token.
 public function complete(ChallengeRecord $record, \DateTimeImmutable $now): void
 ```
 
-Mark a challenge as successfully completed. The implementation must record $now as the completion timestamp. Pass Auth::now() or an equivalent value from your clock to keep timestamps consistent with the rest of the auth layer.
+Mark a challenge as successfully completed.
+
+The implementation must record $now as the completion timestamp. Pass Auth::now() or an equivalent value from your clock to keep timestamps consistent with the rest of the auth layer.
 
 | Param | Type | Description |
 |---|---|---|
@@ -735,7 +759,9 @@ Increment the failed attempt counter for a challenge.
 public function purgeExpired(\DateTimeImmutable $now): void
 ```
 
-Delete all expired challenge records. The caller is responsible for supplying the reference time. Typically called from a maintenance job or cron — not part of the login flow.
+Delete all expired challenge records.
+
+The caller is responsible for supplying the reference time. Typically called from a maintenance job or cron — not part of the login flow.
 
 | Param | Type | Description |
 |---|---|---|
@@ -762,7 +788,9 @@ Create the auth_challenges table if it does not exist.
 
 *final class* — `AuthKit\Challenge\PdoChallengeStorage` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Challenge/PdoChallengeStorage.php#L18)
 
-PDO-backed challenge storage supporting MySQL/MariaDB and SQLite. Token security: only sha256($rawToken) is stored. The raw token is returned to the caller and kept client-side. A DB leak cannot be used to replay challenges.
+PDO-backed challenge storage supporting MySQL/MariaDB and SQLite.
+
+Token security: only sha256($rawToken) is stored. The raw token is returned to the caller and kept client-side. A DB leak cannot be used to replay challenges.
 
 implements [`ChallengeStorageInterface`](#challengestorageinterface)
 
@@ -923,7 +951,9 @@ Hydrate a database row into a ChallengeRecord.
 
 *interface* — `AuthKit\Clock\ClockInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Clock/ClockInterface.php#L15)
 
-Provides the current time as an immutable value object. Compatible with the PSR-20 clock contract — any PSR-20 implementation satisfies this interface without modification.
+Provides the current time as an immutable value object.
+
+Compatible with the PSR-20 clock contract — any PSR-20 implementation satisfies this interface without modification.
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -1171,7 +1201,9 @@ public function message(): string
 public function meta(?string $key, mixed $default): mixed
 ```
 
-Return provider metadata or a single key from it. With no argument, returns the full metadata array. With a key, returns that value or $default when not present.
+Return provider metadata or a single key from it.
+
+With no argument, returns the full metadata array. With a key, returns that value or $default when not present.
 
 | Param | Type | Description |
 |---|---|---|
@@ -1186,7 +1218,9 @@ Return provider metadata or a single key from it. With no argument, returns the 
 
 *final class* — `AuthKit\Credential\PdoCredentialProvider` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Credential/PdoCredentialProvider.php#L18)
 
-PDO-backed credential provider for email + password authentication. Looks up the user by email, verifies the password via the configured hasher, and automatically re-hashes the stored password if the hasher signals it is outdated.
+PDO-backed credential provider for email + password authentication.
+
+Looks up the user by email, verifies the password via the configured hasher, and automatically re-hashes the stored password if the hasher signals it is outdated.
 
 implements [`CredentialProviderInterface`](#credentialproviderinterface)
 
@@ -1247,7 +1281,11 @@ extends `\Exception`
 
 *interface* — `AuthKit\Extension\ChallengeExtensionInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Extension/ChallengeExtensionInterface.php#L21)
 
-Extension that both initiates and handles a specific challenge type. When decide() returns LoginDecision::challenge($type), Auth stores a ChallengeRecord and returns a challenge token to the caller. When the user submits their response, Auth::completeChallenge() dispatches to the matching ChallengeExtensionInterface. Only Auth creates the session — never the extension.
+Extension that both initiates and handles a specific challenge type.
+
+When decide() returns LoginDecision::challenge($type), Auth stores a ChallengeRecord and returns a challenge token to the caller. When the user submits their response, Auth::completeChallenge() dispatches to the matching ChallengeExtensionInterface.
+
+Only Auth creates the session — never the extension.
 
 extends [`LoginExtensionInterface`](#loginextensioninterface)
 
@@ -1288,7 +1326,9 @@ Returns true when this extension handles the given challenge type.
 public function completeChallenge(ChallengeRecord $challenge, array $input): LoginDecision
 ```
 
-Verify the user's response to a pending challenge. Return LoginDecision::allow() to let Auth create the session. Return LoginDecision::deny(reason) on invalid input — Auth increments the attempt counter.
+Verify the user's response to a pending challenge.
+
+Return LoginDecision::allow() to let Auth create the session. Return LoginDecision::deny(reason) on invalid input — Auth increments the attempt counter.
 
 | Param | Type | Description |
 |---|---|---|
@@ -1303,7 +1343,9 @@ Verify the user's response to a pending challenge. Return LoginDecision::allow()
 
 *interface* — `AuthKit\Extension\LoginExtensionInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Extension/LoginExtensionInterface.php#L19)
 
-Evaluates whether a login attempt should proceed after credentials are verified. Extensions are registered via Auth::addLoginExtension() and evaluated in registration order. The first deny or challenge decision terminates the pipeline. A session is created only when every registered extension returns allow.
+Evaluates whether a login attempt should proceed after credentials are verified.
+
+Extensions are registered via Auth::addLoginExtension() and evaluated in registration order. The first deny or challenge decision terminates the pipeline. A session is created only when every registered extension returns allow.
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -1334,7 +1376,11 @@ Evaluate the login context and return a decision.
 
 *interface* — `AuthKit\Extension\SchemaProviderInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Extension/SchemaProviderInterface.php#L20)
 
-Declares additional database schema required by an extension or policy. Implement this interface on any class that needs custom tables or columns alongside the core users/sessions tables. PdoUserStorage::createSchema() accepts variadic SchemaProviderInterface instances and executes their SQL after the core tables are created. Every statement in the returned array MUST be idempotent: use CREATE TABLE IF NOT EXISTS, ALTER TABLE … ADD COLUMN IF NOT EXISTS, etc.
+Declares additional database schema required by an extension or policy.
+
+Implement this interface on any class that needs custom tables or columns alongside the core users/sessions tables. PdoUserStorage::createSchema() accepts variadic SchemaProviderInterface instances and executes their SQL after the core tables are created.
+
+Every statement in the returned array MUST be idempotent: use CREATE TABLE IF NOT EXISTS, ALTER TABLE … ADD COLUMN IF NOT EXISTS, etc.
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -1831,7 +1877,13 @@ Called after updating user data. $changedFields are the keys that were modified.
 
 *final class* — `AuthKit\Login` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Login.php#L33)
 
-Immutable result of an Auth::login() call. Three possible states: - success   : credentials verified, session created, token available. - failure   : authentication rejected, message available. - challenge : credentials verified but an extension requires an additional verification step (MFA, email activation, device check, etc.). No session is created until Auth::completeChallenge() succeeds. Usage (simple flow): $login = $auth->login($email, $password); if ($login->isSuccess()) { header('Location: /dashboard'); } echo $login->message(); Usage (challenge flow, e.g. MFA): $login = $auth->login($email, $password); if ($login->requiresChallenge()) { $_SESSION['authkit_challenge'] = $login->challengeToken(); header('Location: /login/challenge/' . $login->challengeType()); }
+Immutable result of an Auth::login() call.
+
+Three possible states: - success   : credentials verified, session created, token available. - failure   : authentication rejected, message available. - challenge : credentials verified but an extension requires an additional verification step (MFA, email activation, device check, etc.). No session is created until Auth::completeChallenge() succeeds.
+
+Usage (simple flow): $login = $auth->login($email, $password); if ($login->isSuccess()) { header('Location: /dashboard'); } echo $login->message();
+
+Usage (challenge flow, e.g. MFA): $login = $auth->login($email, $password); if ($login->requiresChallenge()) { $_SESSION['authkit_challenge'] = $login->challengeToken(); header('Location: /login/challenge/' . $login->challengeType()); }
 
 **Depends on:** [`User`](#user)
 
@@ -1927,7 +1979,9 @@ Create a failure result.
 public static function challengeRequired(string $challengeToken, string $challengeType, User $user, ?string $message): self
 ```
 
-Create a challenge-required result. Credentials were verified but an extension blocked session creation pending an additional step. No session exists at this point.
+Create a challenge-required result.
+
+Credentials were verified but an extension blocked session creation pending an additional step. No session exists at this point.
 
 | Param | Type | Description |
 |---|---|---|
@@ -2079,7 +2133,9 @@ public function status(): string
 
 *final class* — `AuthKit\LoginContext` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/LoginContext.php#L15)
 
-Immutable context passed to every LoginExtensionInterface::decide() call. Built after successful credential verification, before session creation. Contains everything an extension needs to make its allow/deny/challenge decision.
+Immutable context passed to every LoginExtensionInterface::decide() call.
+
+Built after successful credential verification, before session creation. Contains everything an extension needs to make its allow/deny/challenge decision.
 
 **Depends on:** [`User`](#user)
 
@@ -2152,7 +2208,9 @@ Return all credential metadata from the provider.
 
 *final class* — `AuthKit\LoginDecision` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/LoginDecision.php#L17)
 
-Immutable decision returned by LoginExtensionInterface::decide(). Three possible states: - allow     : this extension permits the login pipeline to continue. - deny      : this extension blocks login; session will NOT be created. - challenge : an additional verification step is required before session creation.
+Immutable decision returned by LoginExtensionInterface::decide().
+
+Three possible states: - allow     : this extension permits the login pipeline to continue. - deny      : this extension blocks login; session will NOT be created. - challenge : an additional verification step is required before session creation.
 
 **Depends on:** `\DateTimeInterface`
 
@@ -2787,7 +2845,9 @@ Check whether an existing hash should be upgraded.
 
 *final class* — `AuthKit\Storage\PdoUserStorage` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Storage/PdoUserStorage.php#L21)
 
-PDO-backed user storage supporting MySQL/MariaDB and SQLite. Implements SchemaMigrationInterface so that Auth::createSchema() can bootstrap the required tables and delegate to registered extension providers.
+PDO-backed user storage supporting MySQL/MariaDB and SQLite.
+
+Implements SchemaMigrationInterface so that Auth::createSchema() can bootstrap the required tables and delegate to registered extension providers.
 
 implements [`UserStorageInterface`](#userstorageinterface), [`SchemaMigrationInterface`](#schemamigrationinterface)
 
@@ -2992,7 +3052,9 @@ public function deleteTokensByUserId(int|string $userId): int
 public function purgeExpiredTokens(\DateTimeImmutable $now): void
 ```
 
-Delete all expired session tokens. Typically called from a maintenance job or cron — not part of the login flow. The caller is responsible for supplying the reference time to ensure timezone-consistent comparisons against the stored expires_at column.
+Delete all expired session tokens.
+
+Typically called from a maintenance job or cron — not part of the login flow. The caller is responsible for supplying the reference time to ensure timezone-consistent comparisons against the stored expires_at column.
 
 | Param | Type | Description |
 |---|---|---|
@@ -3011,7 +3073,11 @@ Delete all expired session tokens. Typically called from a maintenance job or cr
 public function createSchema(SchemaProviderInterface $providers): void
 ```
 
-Create the core users/sessions tables and run any additional schema declared by the given providers. Column types for the primary key and foreign key columns are determined by the injected UserIdPolicyInterface so that the schema matches the chosen ID strategy (e.g. INT AUTO_INCREMENT for NullUserIdPolicy, CHAR(36) for UUID). The method is idempotent — safe to call multiple times.
+Create the core users/sessions tables and run any additional schema declared by the given providers.
+
+Column types for the primary key and foreign key columns are determined by the injected UserIdPolicyInterface so that the schema matches the chosen ID strategy (e.g. INT AUTO_INCREMENT for NullUserIdPolicy, CHAR(36) for UUID).
+
+The method is idempotent — safe to call multiple times.
 
 | Param | Type | Description |
 |---|---|---|
@@ -3023,7 +3089,11 @@ Create the core users/sessions tables and run any additional schema declared by 
 
 *interface* — `AuthKit\Storage\SchemaMigrationInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Storage/SchemaMigrationInterface.php#L24)
 
-Marks a storage backend that is capable of creating its own database schema. Implement this interface alongside UserStorageInterface when the storage layer can bootstrap its tables on demand (e.g. PdoUserStorage). Storage implementations that keep data entirely in memory or delegate persistence to an external service do not need to implement this. The Auth facade calls createSchema() when Auth::createSchema() is invoked, passing all registered extensions that implement SchemaProviderInterface so that each extension's required tables and columns are created in the same transaction context.
+Marks a storage backend that is capable of creating its own database schema.
+
+Implement this interface alongside UserStorageInterface when the storage layer can bootstrap its tables on demand (e.g. PdoUserStorage). Storage implementations that keep data entirely in memory or delegate persistence to an external service do not need to implement this.
+
+The Auth facade calls createSchema() when Auth::createSchema() is invoked, passing all registered extensions that implement SchemaProviderInterface so that each extension's required tables and columns are created in the same transaction context.
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -3040,7 +3110,9 @@ Marks a storage backend that is capable of creating its own database schema. Imp
 public function createSchema(SchemaProviderInterface $providers): void
 ```
 
-Create the core schema plus any additional schema declared by the given providers. The method must be idempotent — safe to call multiple times against an already-initialised database (e.g. use CREATE TABLE IF NOT EXISTS).
+Create the core schema plus any additional schema declared by the given providers.
+
+The method must be idempotent — safe to call multiple times against an already-initialised database (e.g. use CREATE TABLE IF NOT EXISTS).
 
 | Param | Type | Description |
 |---|---|---|
@@ -3098,7 +3170,9 @@ Find a user by their email address.
 public function findByToken(string $token, \DateTimeImmutable $now): ?User
 ```
 
-Find a user by their session token. $now is used to filter out expired sessions at the query level. Pass the current time from your clock to ensure timezone-consistent expiry comparisons against the stored expires_at column.
+Find a user by their session token.
+
+$now is used to filter out expired sessions at the query level. Pass the current time from your clock to ensure timezone-consistent expiry comparisons against the stored expires_at column.
 
 | Param | Type | Description |
 |---|---|---|
@@ -3257,7 +3331,9 @@ Create the necessary database schema for user storage.
 
 *final class* — `AuthKit\Transport\BearerHeaderTransport` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Transport/BearerHeaderTransport.php#L16)
 
-Token transport for stateless API clients using HTTP Bearer authentication. Reads the token from the Authorization: Bearer <token> request header. set() and clear() are no-ops — the client is responsible for storing and discarding the token on its own side.
+Token transport for stateless API clients using HTTP Bearer authentication.
+
+Reads the token from the Authorization: Bearer <token> request header. set() and clear() are no-ops — the client is responsible for storing and discarding the token on its own side.
 
 implements [`TokenTransportInterface`](#tokentransportinterface)
 
@@ -3330,7 +3406,9 @@ public function clear(): void
 
 *final class* — `AuthKit\Transport\PhpSessionTransport` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Transport/PhpSessionTransport.php#L15)
 
-Token transport backed by the native PHP session. This is the default transport for web applications. The token is stored under a configurable key in $_SESSION and travels via session cookie.
+Token transport backed by the native PHP session.
+
+This is the default transport for web applications. The token is stored under a configurable key in $_SESSION and travels via session cookie.
 
 implements [`TokenTransportInterface`](#tokentransportinterface)
 
@@ -3421,7 +3499,9 @@ public function clear(): void
 
 *interface* — `AuthKit\Transport\TokenTransportInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/Transport/TokenTransportInterface.php#L15)
 
-Abstracts how the active session token is stored and retrieved on the client side. Implement this interface to swap the default PHP session transport for any other mechanism (Bearer header, cookie, in-memory, etc.).
+Abstracts how the active session token is stored and retrieved on the client side.
+
+Implement this interface to swap the default PHP session transport for any other mechanism (Bearer header, cookie, in-memory, etc.).
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -3441,7 +3521,9 @@ Abstracts how the active session token is stored and retrieved on the client sid
 public function initialize(): void
 ```
 
-Called once during Auth initialization. Use this to start a session, open storage, or perform any setup required before the transport can be used.
+Called once during Auth initialization.
+
+Use this to start a session, open storage, or perform any setup required before the transport can be used.
 
 </details>
 
@@ -3813,7 +3895,11 @@ public function userIdForeignType(string $driver): string
 
 *interface* — `AuthKit\UserId\UserIdPolicyInterface` · [source](https://github.com/rafalmasiarek/php-AuthKit/blob/main/src/UserId/UserIdPolicyInterface.php#L19)
 
-Determines how a new user ID is assigned before insertion and what column type that choice requires in the database schema. Return null from generate() to let the database produce the ID (auto-increment). Return a value to supply the ID from the application layer (e.g. UUID v4). The two schema methods allow PdoUserStorage::createSchema() to emit the correct column definitions without hardcoding a specific strategy.
+Determines how a new user ID is assigned before insertion and what column type that choice requires in the database schema.
+
+Return null from generate() to let the database produce the ID (auto-increment). Return a value to supply the ID from the application layer (e.g. UUID v4).
+
+The two schema methods allow PdoUserStorage::createSchema() to emit the correct column definitions without hardcoding a specific strategy.
 
 | Method | Visibility | Returns | Summary |
 |---|---|---|---|
@@ -3849,7 +3935,11 @@ Generate an ID for a new user, or return null to delegate to the database.
 public function idColumnDefinition(string $driver): string
 ```
 
-Full inline SQL column definition for the users.id primary key column. When the returned string contains the token "PRIMARY KEY", createSchema() omits the separate PRIMARY KEY table constraint (required for SQLite AUTOINCREMENT which must be declared inline). Examples: NullUserIdPolicy / sqlite  → "INTEGER PRIMARY KEY AUTOINCREMENT" NullUserIdPolicy / mysql   → "INT NOT NULL AUTO_INCREMENT" UuidUserIdPolicy / any     → "CHAR(36) NOT NULL"
+Full inline SQL column definition for the users.id primary key column.
+
+When the returned string contains the token "PRIMARY KEY", createSchema() omits the separate PRIMARY KEY table constraint (required for SQLite AUTOINCREMENT which must be declared inline).
+
+Examples: NullUserIdPolicy / sqlite  → "INTEGER PRIMARY KEY AUTOINCREMENT" NullUserIdPolicy / mysql   → "INT NOT NULL AUTO_INCREMENT" UuidUserIdPolicy / any     → "CHAR(36) NOT NULL"
 
 | Param | Type | Description |
 |---|---|---|
@@ -3870,7 +3960,11 @@ Full inline SQL column definition for the users.id primary key column. When the 
 public function userIdForeignType(string $driver): string
 ```
 
-SQL type for foreign key columns that reference users.id. Used by createSchema() for the sessions.user_id column and should be compatible with the type chosen by idColumnDefinition(). Examples: NullUserIdPolicy / sqlite  → "INTEGER NOT NULL" NullUserIdPolicy / mysql   → "INT NOT NULL" UuidUserIdPolicy / any     → "CHAR(36) NOT NULL"
+SQL type for foreign key columns that reference users.id.
+
+Used by createSchema() for the sessions.user_id column and should be compatible with the type chosen by idColumnDefinition().
+
+Examples: NullUserIdPolicy / sqlite  → "INTEGER NOT NULL" NullUserIdPolicy / mysql   → "INT NOT NULL" UuidUserIdPolicy / any     → "CHAR(36) NOT NULL"
 
 | Param | Type | Description |
 |---|---|---|
